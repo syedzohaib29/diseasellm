@@ -9,8 +9,8 @@ from diseases_symptoms_mapping import DISEASE_SYMPTOMS
 BUNDLE_FILE = "model_bundle.pkl"
 
 st.set_page_config(
-    page_title="Disease Detector — AI Symptom Triage",
-    page_icon="🩺",
+    page_title="Disease Detector | AI Symptom Triage",
+    page_icon="static/favicon.png",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -249,410 +249,572 @@ def follow_ups(found, top_label):
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap');
+@font-face {
+  font-family: 'Archivo';
+  src: url('/app/static/archivo-latin-var.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/app/static/plex-mono-500-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  --bg: #060b0a;
-  --surface: rgba(14, 22, 20, 0.84);
-  --surface-solid: #0e1614;
-  --surface-raised: #121d1a;
-  --line: rgba(167, 243, 208, 0.12);
-  --line-strong: rgba(45, 212, 191, 0.34);
-  --ink: #eef7f4;
-  --muted: #8fa7a0;
-  --accent: #2dd4bf;
-  --accent-2: #6ee7b7;
-  --accent-ink: #04201b;
-  --danger: #fb7185;
-  --warn: #fbbf24;
-  --ok: #34d399;
+  --paper: #f2efe5;
+  --sheet: #fbf9f2;
+  --sheet-alt: #f5f2e8;
+  --field: #fffdf7;
+  --ink: #141816;
+  --ink-soft: #333b36;
+  --muted: #5a625b;
+  --line: #d8d2c4;
+  --line-strong: #9a9282;
+  --signal: #b23a24;
+  --signal-deep: #8e2a17;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 }
 
-html, body, [class*="css"], .stApp, button, input, textarea {
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+html { font-size: 16px; }
+html, body, [class*="css"], .stApp, button, input, textarea, select {
+  font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
 }
-.stApp {
-  color: var(--ink);
-  background:
-    radial-gradient(1100px 600px at 88% -12%, rgba(45, 212, 191, 0.13), transparent 58%),
-    radial-gradient(900px 520px at -8% 12%, rgba(110, 231, 183, 0.07), transparent 55%),
-    linear-gradient(180deg, #060b0a 0%, #08100e 100%);
-  background-attachment: fixed;
+body { background: var(--paper); }
+/* Document-level scroll so the page behaves like a normal long page */
+html, body, #root {
+  height: auto !important;
+  min-height: 100vh !important;
+  overflow: visible !important;
 }
-.block-container {
-  max-width: 1200px;
-  padding-top: 1.4rem;
-  padding-bottom: 3rem;
-  padding-left: 1.25rem;
-  padding-right: 1.25rem;
+.stApp, [data-testid="stAppViewContainer"] {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  position: relative !important;
+  height: auto !important;
+  min-height: 100vh !important;
+  overflow: visible !important;
 }
-header[data-testid="stHeader"] { display: none; }
+[data-testid="stMain"] {
+  height: auto !important;
+  overflow: visible !important;
+}
+::selection { background: var(--signal); color: #fff; }
+header[data-testid="stHeader"] { display: none !important; }
 #MainMenu, footer { visibility: hidden; }
-
-/* ---------- Animations ---------- */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+[data-testid="stHeaderActionElements"] { display: none !important; }
+.block-container {
+  max-width: 1280px !important;
+  padding: 0 2rem 4rem !important;
 }
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.stMarkdown p:last-child { margin-bottom: 0; }
+
+/* Top bar */
+.site-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.15rem 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+.brand { display: flex; align-items: center; gap: .7rem; }
+.brand-mark {
+  position: relative;
+  width: 30px; height: 30px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--ink); color: var(--sheet);
+  border-radius: 2px;
+}
+.brand-mark::after {
+  content: "";
+  position: absolute; top: -3px; right: -3px;
+  width: 8px; height: 8px; background: var(--signal);
+}
+.brand-name { font-size: 1rem; font-weight: 700; letter-spacing: -.015em; color: var(--ink); }
+.brand-sub {
+  font-family: var(--mono); font-size: .66rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+  padding-left: .7rem; border-left: 1px solid var(--line-strong);
+}
+.head-note {
+  font-family: var(--mono); font-size: .66rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+  text-align: right;
+}
+
+/* Masthead */
+.masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, .82fr);
+  gap: 3rem;
+  align-items: end;
+  padding: 3.1rem 0 2.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.kicker {
+  display: flex; align-items: center; gap: .55rem;
+  font-family: var(--mono); font-size: .68rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .13em; color: var(--muted);
+}
+.kicker-mark { width: 8px; height: 8px; background: var(--signal); display: inline-block; }
+.masthead h1 {
+  margin: 1rem 0 0;
+  max-width: 14ch;
+  font-size: clamp(3.2rem, 6.4vw, 5.7rem);
+  font-weight: 780;
+  line-height: .92;
+  letter-spacing: -.045em;
+  color: var(--ink);
+}
+.masthead h1 [data-heading-text] > span { color: var(--signal); }
+.masthead-side { padding-bottom: .2rem; }
+.lede {
+  margin: 0 0 1.45rem;
+  max-width: 34rem;
+  font-size: 1.02rem;
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+.specs {
+  display: grid; grid-template-columns: 1fr 1fr;
+  margin: 0; border-top: 1px solid var(--ink);
+}
+.specs > div { padding: .68rem 0 .58rem; border-bottom: 1px solid var(--line); }
+.specs > div:nth-child(odd) { padding-right: 1rem; border-right: 1px solid var(--line); }
+.specs > div:nth-child(even) { padding-left: 1rem; }
+.specs dt {
+  margin: 0 0 .2rem;
+  font-family: var(--mono); font-size: .62rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+}
+.specs dd { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+
+/* Sheets */
+.st-key-intake_sheet,
+.st-key-readout_sheet {
+  background: var(--sheet) !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 2px !important;
+  padding: 1.5rem 1.5rem 1.45rem !important;
+  box-shadow: 5px 5px 0 rgba(20, 24, 22, .06) !important;
+}
+.sheet-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 1rem; padding-bottom: .95rem; margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.sheet-kicker {
+  display: flex; align-items: center; gap: .5rem;
+  margin-bottom: .32rem;
+  font-family: var(--mono); font-size: .65rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .11em; color: var(--signal);
+}
+.sheet-kicker::before { content: ""; width: 14px; height: 2px; background: var(--signal); display: inline-block; }
+.sheet-title {
+  margin: 0;
+  font-size: 1.55rem; font-weight: 730;
+  line-height: 1.08; letter-spacing: -.032em; color: var(--ink);
+}
+.sheet-help { margin: 0 0 1.05rem !important; font-size: .97rem; line-height: 1.55; color: var(--muted); }
+.status {
+  display: inline-flex; align-items: center; gap: .42rem; flex: none;
+  padding: .36rem .55rem;
+  border: 1px solid var(--line-strong); border-radius: 2px;
+  font-family: var(--mono); font-size: .62rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft);
+  white-space: nowrap;
+}
+.status-mark { width: 6px; height: 6px; background: var(--muted); display: inline-block; }
+.status.live { border-color: var(--ink); color: var(--ink); }
+.status.live .status-mark { background: var(--signal); }
+
+/* Text area */
+[data-testid="stTextArea"] label {
+  margin-bottom: .4rem !important;
+  display: block;
+}
+[data-testid="stTextArea"] label p {
+  font-family: var(--mono) !important;
+  font-size: .66rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: .1em;
+  color: var(--ink-soft) !important;
+}
+.stTextArea textarea {
+  background: var(--field) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 2px !important;
+  font-family: 'Archivo', sans-serif !important;
+  font-size: 1rem !important;
+  line-height: 1.55 !important;
+  padding: .85rem .95rem !important;
+  box-shadow: inset 0 1px 2px rgba(20, 24, 22, .04) !important;
+  transition: border-color .16s ease, box-shadow .16s ease !important;
+  resize: vertical;
+}
+.stTextArea textarea::placeholder { color: #747b73 !important; }
+.stTextArea textarea:hover { border-color: var(--ink) !important; }
+.stTextArea textarea:focus {
+  border-color: var(--signal) !important;
+  outline: 2px solid var(--signal) !important;
+  outline-offset: 1px !important;
+  box-shadow: 0 0 0 4px rgba(178, 58, 36, .12) !important;
+}
+
+/* Quick start rows */
+.micro-label {
+  display: flex; align-items: center; gap: .6rem;
+  margin: 1rem 0 .25rem;
+  font-family: var(--mono); font-size: .63rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+}
+.micro-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+[class*="st-key-quick_rows"] { gap: 0 !important; }
+div[class*="st-key-ex_"] button {
+  display: flex !important;
+  align-items: center; justify-content: space-between !important;
+  width: 100%;
+  min-height: 2.85rem;
+  padding: .62rem .7rem !important;
+  text-align: left !important; white-space: normal !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+  font-family: 'Archivo', sans-serif !important;
+  font-weight: 500 !important; font-size: .94rem !important;
+  transition: background .16s ease, transform .16s ease, border-color .16s ease !important;
+}
+div[class*="st-key-ex_"] button p {
+  margin: 0 !important;
+  font-size: .94rem !important; font-weight: 500 !important;
+  line-height: 1.35 !important; text-align: left !important;
+  white-space: normal !important; color: inherit !important;
+}
+div[class*="st-key-ex_"] button::after {
+  content: "\\2192";
+  flex: none; margin-left: 1rem;
+  font-family: var(--mono); font-size: .82rem; color: var(--muted);
+  transition: transform .16s ease, color .16s ease;
+}
+div[class*="st-key-ex_"] button:hover {
+  background: var(--sheet-alt) !important;
+  border-bottom-color: var(--line-strong) !important;
+  transform: translateX(3px);
+  color: var(--ink) !important;
+}
+div[class*="st-key-ex_"] button:hover::after { transform: translateX(3px); color: var(--signal); }
+div[class*="st-key-ex_"] button:active { transform: translateX(1px); }
+
+/* Buttons */
+.stButton > button, [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"] {
+  min-height: 2.9rem;
+  border-radius: 2px !important;
+  font-family: 'Archivo', sans-serif !important;
+  font-weight: 650 !important;
+  font-size: .95rem !important;
+  letter-spacing: -.005em;
+  transition: background .16s ease, color .16s ease, border-color .16s ease, transform .16s ease !important;
+}
+.stButton > button:active { transform: translateY(1px) !important; }
+.stButton > button[kind="primary"], [data-testid="stBaseButton-primary"] {
+  background: var(--ink) !important;
+  border: 1px solid var(--ink) !important;
+  color: var(--sheet) !important;
+}
+.stButton > button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {
+  background: var(--signal) !important;
+  border-color: var(--signal) !important;
+  color: #fff !important;
+  transform: translateY(-1px) !important;
+}
+.stButton > button[kind="secondary"], [data-testid="stBaseButton-secondary"] {
+  background: transparent !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--ink) !important;
+}
+.stButton > button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover {
+  background: var(--sheet-alt) !important;
+  border-color: var(--ink) !important;
+  color: var(--ink) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* Focus visibility */
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible,
+textarea:focus-visible, [role="checkbox"]:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid var(--signal) !important;
+  outline-offset: 2px !important;
+}
+a[data-testid="stSkipToContent"]:focus,
+a[data-testid="stSkipToContent"]:focus-visible {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 44px;
+  padding: .65rem 1rem !important;
+  border-radius: 2px;
+  background: var(--ink) !important;
+  color: var(--sheet) !important;
+  font-family: var(--mono) !important;
+  font-size: .68rem !important;
+  font-weight: 500 !important;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  outline: 2px solid var(--signal) !important;
+  outline-offset: 2px !important;
+}
+
+/* Checkboxes and expanders */
+[data-testid="stExpander"] {
+  border: 1px solid var(--line) !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+[data-testid="stExpander"] details { background: transparent !important; }
+[data-testid="stExpander"] summary {
+  padding: .68rem .82rem !important;
+  font-family: 'Archivo', sans-serif !important;
+  transition: background .16s ease !important;
+}
+[data-testid="stExpander"] summary:hover { background: var(--sheet-alt) !important; }
+[data-testid="stExpander"] summary p {
+  font-size: .9rem !important; font-weight: 600 !important; color: var(--ink) !important;
+}
+[data-testid="stExpander"] [data-testid="stExpanderDetails"] { padding: .1rem .82rem .85rem; }
+.group-label {
+  margin: .85rem 0 .15rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono); font-size: .62rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+}
+.group-label:first-of-type { margin-top: .35rem; }
+[data-testid="stCheckbox"] label { align-items: center; }
+[data-testid="stCheckbox"] label p {
+  font-family: 'Archivo', sans-serif !important;
+  font-size: .9rem !important; font-weight: 400 !important; color: var(--ink-soft) !important;
+}
+[data-testid="stCheckbox"] label:hover p { color: var(--ink) !important; }
+
+/* Transcript */
+.msg-head {
+  display: flex; align-items: center; gap: .6rem;
+  margin: .95rem 0 .4rem;
+  font-family: var(--mono); font-size: .62rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+}
+.msg-head::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+[class*="st-key-msg_"] {
+  margin-bottom: .85rem;
+  padding-left: .85rem;
+  border-left: 2px solid var(--line-strong);
+}
+[class*="st-key-msg_"][class*="assistant"] { border-left-color: var(--signal); }
+[class*="st-key-msg_"] [data-testid="stMarkdownContainer"] p,
+[class*="st-key-msg_"] [data-testid="stMarkdownContainer"] li {
+  font-size: .93rem !important;
+  line-height: 1.55 !important;
+  color: var(--ink-soft) !important;
+}
+[class*="st-key-msg_"] [data-testid="stMarkdownContainer"] strong { color: var(--ink) !important; }
+[class*="st-key-msg_"] [data-testid="stMarkdownContainer"] ol,
+[class*="st-key-msg_"] [data-testid="stMarkdownContainer"] ul { margin-top: .35rem; }
+
+/* Empty readout */
+.empty-symbol {
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 1rem;
+  border: 2px solid var(--signal); border-radius: 2px;
+  font-family: var(--mono); font-size: 1.1rem; color: var(--signal);
+}
+.empty-title {
+  margin: 0 0 .55rem;
+  font-size: 1.75rem; font-weight: 720;
+  line-height: 1.05; letter-spacing: -.035em; color: var(--ink);
+}
+.empty-lede { margin: 0 0 1rem; font-size: .93rem; line-height: 1.55; color: var(--muted); }
+.legend { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.legend li {
+  display: grid; grid-template-columns: 104px minmax(0, 1fr);
+  gap: .75rem; align-items: baseline;
+  padding: .65rem 0; border-bottom: 1px solid var(--line);
+}
+.legend-key {
+  font-family: var(--mono); font-size: .62rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--signal);
+}
+.legend-val { font-size: .9rem; line-height: 1.4; color: var(--ink-soft); }
+
+/* Result readout */
+.triage {
+  margin-bottom: .35rem;
+  padding: .85rem .95rem;
+  border: 1px solid; border-left-width: 4px; border-radius: 2px;
+  animation: settle .28s cubic-bezier(.2,.7,.2,1) both;
+}
+.triage-meta {
+  display: flex; justify-content: space-between; gap: .75rem;
+  margin-bottom: .35rem;
+  font-family: var(--mono); font-size: .62rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .09em;
+}
+.triage-msg { margin: 0; font-size: .97rem; font-weight: 500; line-height: 1.5; }
+.triage-urgent { background: #f3ddd5; border-color: #b3261e; color: #6e1d0f; }
+.triage-doctor { background: #f3e5c4; border-color: #9a6200; color: #5e3b00; }
+.triage-self_care { background: #dde9de; border-color: #1f5e46; color: #143f30; }
+
+.read-section { padding: 1.05rem 0; border-top: 1px solid var(--line); }
+.read-section:first-child { border-top: 0; padding-top: .15rem; }
+.read-section:last-child { padding-bottom: 0; }
+.section-label {
+  display: flex; align-items: center; gap: .5rem;
+  margin-bottom: .6rem;
+  font-family: var(--mono); font-size: .63rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .11em; color: var(--muted);
+}
+.match-top {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 1rem; margin-bottom: .8rem;
+}
+.match-name {
+  font-size: 1.7rem; font-weight: 740;
+  line-height: 1.05; letter-spacing: -.035em; color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.match-score { display: flex; align-items: baseline; flex: none; color: var(--ink); }
+.score-num { font-size: 2.4rem; font-weight: 740; line-height: .88; letter-spacing: -.05em; }
+.score-unit { margin-left: .15rem; font-family: var(--mono); font-size: .82rem; color: var(--muted); }
+.ruler {
+  height: 8px; overflow: hidden;
+  background: #e4dfd2;
+  border: 1px solid var(--line);
+  border-radius: 1px;
+}
+.ruler-fill {
+  height: 100%; width: var(--w);
+  background: var(--ink);
+  animation: growBar .7s cubic-bezier(.2,.7,.2,1) both;
+}
+.ruler-scale {
+  display: flex; justify-content: space-between;
+  margin-top: .32rem;
+  font-family: var(--mono); font-size: .59rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+}
+.match-note { margin: .7rem 0 0; font-size: .83rem; line-height: 1.45; color: var(--muted); }
+
+.rank-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 82px 42px;
+  align-items: center; gap: .7rem;
+  padding: .55rem 0; border-bottom: 1px solid var(--line);
+}
+.rank-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.rank-name { font-size: .94rem; font-weight: 550; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.rank-track { height: 4px; background: #e4dfd2; overflow: hidden; }
+.rank-fill {
+  display: block; height: 100%; width: var(--w);
+  background: var(--line-strong);
+  animation: growBar .7s .08s cubic-bezier(.2,.7,.2,1) both;
+}
+.rank-pct { font-family: var(--mono); font-size: .74rem; font-weight: 500; color: var(--ink-soft); text-align: right; }
+
+.tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.tag {
+  display: inline-block;
+  padding: .3rem .46rem;
+  border: 1px solid var(--line-strong); border-radius: 2px;
+  background: var(--sheet-alt);
+  font-family: var(--mono); font-size: .62rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft);
+  line-height: 1.25;
+}
+.tag.small { padding: .22rem .38rem; font-size: .58rem; }
+.followups { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding-left: 1.15rem; }
+.followups li { padding-left: .15rem; font-size: .95rem; line-height: 1.5; color: var(--ink-soft); }
+.followups li::marker { font-family: var(--mono); font-size: .78rem; color: var(--signal); }
+
+.guide-item { padding: .78rem 0; border-bottom: 1px solid var(--line); }
+.guide-item:first-child { padding-top: .2rem; }
+.guide-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.guide-name {
+  display: flex; justify-content: space-between; gap: 1rem;
+  margin-bottom: .3rem;
+  font-size: .94rem; font-weight: 650; color: var(--ink);
+}
+.guide-pct { font-family: var(--mono); font-size: .7rem; font-weight: 500; color: var(--muted); }
+.guide-text { font-size: .92rem; line-height: 1.52; color: var(--ink-soft); }
+.guide-text p { margin: 0 0 .28rem; }
+.guide-text p:last-child { margin-bottom: 0; }
+.k {
+  margin-right: .35rem;
+  font-family: var(--mono); font-size: .6rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .07em; color: var(--muted);
+}
+.fineprint {
+  display: flex; gap: .55rem;
+  margin-top: 1.15rem; padding-top: .8rem;
+  border-top: 1px solid var(--line);
+  font-size: .74rem; line-height: 1.5; color: var(--muted);
+}
+.fineprint b {
+  flex: none; margin-top: .1rem;
+  font-family: var(--mono); font-size: .62rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft);
+}
+
+/* Motion */
+@keyframes settle {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @keyframes growBar {
   from { width: 0; }
-  to { width: var(--w); }
 }
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.92) translateY(4px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-@keyframes pulseRing {
-  0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.45); }
-  70% { box-shadow: 0 0 0 9px rgba(45, 212, 191, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0); }
-}
-@keyframes ripple {
-  0% { transform: scale(0.85); opacity: 0.7; }
-  100% { transform: scale(1.45); opacity: 0; }
-}
-@keyframes floaty {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-
-/* ---------- Top bar ---------- */
-.topbar { display: flex; align-items: center; gap: 0.7rem; animation: fadeIn .5s ease both; }
-.brand-mark {
-  width: 36px; height: 36px; border-radius: 11px; flex: none;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--accent);
-  background: rgba(45, 212, 191, 0.09);
-  border: 1px solid rgba(45, 212, 191, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-.brand-name { font-size: 0.95rem; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); line-height: 1.2; }
-.brand-sub { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em; }
-.top-meta { display: flex; justify-content: flex-end; padding-top: 0.45rem; animation: fadeIn .6s ease both; }
-.status-pill {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.38rem 0.7rem; border-radius: 999px;
-  background: rgba(14, 22, 20, 0.7);
-  border: 1px solid var(--line);
-  color: #b9cfc8; font-size: 0.72rem; font-weight: 500;
-  backdrop-filter: blur(10px);
-}
-.status-dot {
-  width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
-  animation: pulseRing 2.4s ease-out infinite;
-}
-
-/* ---------- Hero ---------- */
-.hero { padding: 2.6rem 0 1.5rem; animation: fadeUp .65s cubic-bezier(.22,1,.36,1) both; }
-.eyebrow {
-  display: inline-flex; align-items: center; gap: 0.55rem;
-  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
-  text-transform: uppercase; color: var(--accent);
-  padding: 0.34rem 0.7rem; border-radius: 999px;
-  background: rgba(45, 212, 191, 0.07);
-  border: 1px solid rgba(45, 212, 191, 0.18);
-}
-.pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulseRing 2.2s ease-out infinite; }
-.hero h1 {
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-weight: 400;
-  font-size: clamp(2.7rem, 6vw, 4.1rem);
-  line-height: 0.99;
-  letter-spacing: -0.022em;
-  color: var(--ink);
-  margin: 1.15rem 0 0.95rem;
-}
-.hero h1 em { font-style: italic; color: var(--accent); }
-.hero-sub { color: #a9c0b9; font-size: 1rem; line-height: 1.68; max-width: 38rem; margin: 0; }
-.hero-stats { display: flex; flex-wrap: wrap; gap: 2.2rem; margin-top: 1.7rem; padding-top: 1.15rem; border-top: 1px solid var(--line); max-width: 38rem; }
-.stat-value { font-size: 1.02rem; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
-.stat-label { font-size: 0.66rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 0.15rem; }
-
-/* ---------- Cards ---------- */
-[data-testid="stVerticalBlockBorderWrapper"] {
-  background: var(--surface) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 20px !important;
-  padding: 1.2rem 1.25rem !important;
-  backdrop-filter: blur(14px);
-  box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 24px 60px -40px rgba(0,0,0,0.8);
-  animation: fadeUp .55s cubic-bezier(.22,1,.36,1) both;
-  transition: border-color .25s ease, box-shadow .25s ease;
-}
-[data-testid="stVerticalBlockBorderWrapper"]:hover {
-  border-color: rgba(45, 212, 191, 0.22) !important;
-}
-
-.card-head { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; }
-.step-tag {
-  flex: none; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em;
-  color: var(--accent); background: rgba(45, 212, 191, 0.09);
-  border: 1px solid rgba(45, 212, 191, 0.22);
-  border-radius: 8px; padding: 0.3rem 0.45rem; line-height: 1; margin-top: 0.1rem;
-}
-.card-title { font-size: 1.02rem; font-weight: 700; color: var(--ink); letter-spacing: -0.015em; line-height: 1.25; }
-.card-sub { font-size: 0.82rem; color: var(--muted); margin-top: 0.18rem; line-height: 1.5; }
-.card-status {
-  margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 0.4rem;
-  font-size: 0.68rem; font-weight: 600; color: #a9c0b9;
-  padding: 0.28rem 0.55rem; border-radius: 999px;
-  background: rgba(255,255,255,0.03); border: 1px solid var(--line);
-}
-.card-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.card-status.live { color: var(--accent); border-color: rgba(45,212,191,.24); background: rgba(45,212,191,.06); }
-
-.section-label {
-  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--muted); margin: 0.85rem 0 0.45rem;
-}
-.section-label:first-child { margin-top: 0; }
-.group-label {
-  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.09em;
-  text-transform: uppercase; color: #6f8a83; margin: 0.75rem 0 0.3rem;
-}
-.try-label { font-size: 0.68rem; font-weight: 600; color: #7f9a93; letter-spacing: 0.04em; margin: 0.1rem 0 0.45rem; }
-
-/* ---------- Buttons ---------- */
-.stButton > button, [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"] {
-  border-radius: 12px !important;
-  font-family: 'Manrope', sans-serif !important;
-  font-weight: 700 !important;
-  font-size: 0.87rem !important;
-  min-height: 2.7rem;
-  transition: transform .16s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease !important;
-}
-.stButton > button:active { transform: translateY(1px) scale(0.992); }
-.stButton > button[kind="primary"], [data-testid="stBaseButton-primary"] {
-  background: linear-gradient(135deg, #2dd4bf 0%, #34d399 100%) !important;
-  border: 1px solid rgba(45, 212, 191, 0.7) !important;
-  color: var(--accent-ink) !important;
-  box-shadow: 0 10px 24px -14px rgba(45, 212, 191, 0.75);
-}
-.stButton > button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
-  box-shadow: 0 16px 30px -14px rgba(45, 212, 191, 0.85);
-  color: var(--accent-ink) !important;
-}
-.stButton > button[kind="secondary"], [data-testid="stBaseButton-secondary"] {
-  background: rgba(255, 255, 255, 0.035) !important;
-  border: 1px solid var(--line) !important;
-  color: #cfe3dd !important;
-}
-.stButton > button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover {
-  background: rgba(255, 255, 255, 0.065) !important;
-  border-color: rgba(45, 212, 191, 0.3) !important;
-  color: #fff !important;
-}
-.stButton > button:focus:not(:active) {
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22) !important;
-}
-
-/* Example prompt chips */
-div[class*="st-key-ex_"] button {
-  justify-content: flex-start !important;
-  text-align: left !important;
-  white-space: normal !important;
-  min-height: 3.15rem;
-  padding: 0.58rem 0.78rem !important;
-  font-size: 0.78rem !important;
-  font-weight: 500 !important;
-  line-height: 1.4 !important;
-  color: #b9cfc8 !important;
-  background: rgba(255, 255, 255, 0.028) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 13px !important;
-  box-shadow: none !important;
-}
-div[class*="st-key-ex_"] button:hover {
-  background: rgba(45, 212, 191, 0.08) !important;
-  border-color: rgba(45, 212, 191, 0.32) !important;
-  color: #dff9f2 !important;
-  transform: translateY(-1px);
-}
-div[class*="st-key-ex_"] button:active { transform: translateY(0) scale(0.992); }
-div[class*="st-key-ex_"] button p {
-  font-size: 0.78rem !important;
-  white-space: normal !important;
-  text-align: left !important;
-  line-height: 1.4 !important;
-  margin: 0 !important;
-}
-
-/* ---------- Inputs ---------- */
-.stTextArea textarea {
-  background: rgba(6, 11, 10, 0.72) !important;
-  color: var(--ink) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 14px !important;
-  font-family: 'Manrope', sans-serif !important;
-  font-size: 0.92rem !important;
-  line-height: 1.65 !important;
-  padding: 0.9rem 1rem !important;
-  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease !important;
-  resize: vertical;
-}
-.stTextArea textarea::placeholder { color: #5f7a73 !important; }
-.stTextArea textarea:hover { border-color: rgba(45, 212, 191, 0.22) !important; }
-.stTextArea textarea:focus {
-  background: rgba(6, 11, 10, 0.9) !important;
-  border-color: rgba(45, 212, 191, 0.55) !important;
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.12) !important;
-}
-
-/* Expanders */
-[data-testid="stExpander"] {
-  border: 1px solid var(--line) !important;
-  border-radius: 14px !important;
-  background: rgba(7, 13, 12, 0.55) !important;
-  overflow: hidden;
-  transition: border-color .2s ease, background .2s ease;
-}
-[data-testid="stExpander"]:hover { border-color: rgba(45, 212, 191, 0.22) !important; }
-[data-testid="stExpander"] summary {
-  padding: 0.66rem 0.85rem !important;
-  font-size: 0.82rem !important;
-  font-weight: 600 !important;
-  color: #b9cfc8 !important;
-  transition: background .2s ease, color .2s ease;
-}
-[data-testid="stExpander"] summary:hover { background: rgba(45, 212, 191, 0.055); color: #eef7f4 !important; }
-[data-testid="stExpander"] summary p { font-size: 0.82rem !important; font-weight: 600 !important; }
-[data-testid="stExpander"] [data-testid="stExpanderDetails"] { padding: 0.15rem 0.85rem 0.85rem; }
-[data-testid="stExpander"] summary svg { transition: transform .25s ease; }
-
-[data-testid="stCheckbox"] label p { font-size: 0.79rem !important; color: #b3c9c2 !important; }
-[data-testid="stCheckbox"] label:hover p { color: #eef7f4 !important; }
-
-/* ---------- Chat ---------- */
-[data-testid="stChatMessage"] {
-  background: rgba(7, 13, 12, 0.65);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 0.75rem 0.9rem;
-  margin-bottom: 0.5rem;
-  animation: fadeUp .4s cubic-bezier(.22,1,.36,1) both;
-}
-[data-testid="stChatMessage"] p { font-size: 0.87rem; line-height: 1.62; color: #d9eae4; }
-[data-testid="stChatMessage"] ol, [data-testid="stChatMessage"] ul { font-size: 0.87rem; color: #c4d9d2; }
-[data-testid="stChatMessage"] strong { color: #f4fbf8; }
-
-/* ---------- Assessment ---------- */
-.scan-orb {
-  width: 54px; height: 54px; border-radius: 50%; position: relative;
-  display: flex; align-items: center; justify-content: center;
-  margin: 0.2rem 0 1rem;
-  color: var(--accent);
-  border: 1px solid rgba(45, 212, 191, 0.28);
-  background: radial-gradient(circle, rgba(45, 212, 191, 0.15), transparent 70%);
-  animation: floaty 4s ease-in-out infinite;
-}
-.scan-orb::before, .scan-orb::after {
-  content: ""; position: absolute; inset: -9px; border-radius: 50%;
-  border: 1px solid rgba(45, 212, 191, 0.2);
-  animation: ripple 2.8s ease-out infinite;
-}
-.scan-orb::after { animation-delay: 1.4s; }
-
-.empty-lead { font-size: 0.86rem; color: #a9c0b9; line-height: 1.62; margin-bottom: 1rem; }
-.empty-steps { display: flex; flex-direction: column; gap: 0.68rem; }
-.empty-step { display: flex; align-items: flex-start; gap: 0.62rem; animation: fadeUp .45s both; }
-.empty-step:nth-child(2) { animation-delay: .06s; }
-.empty-step:nth-child(3) { animation-delay: .12s; }
-.empty-step:nth-child(4) { animation-delay: .18s; }
-.step-num {
-  flex: none; width: 1.35rem; height: 1.35rem; border-radius: 999px;
-  background: rgba(45, 212, 191, 0.09); border: 1px solid rgba(45, 212, 191, 0.22);
-  color: var(--accent); font-size: 0.66rem; font-weight: 700;
-  display: flex; align-items: center; justify-content: center; margin-top: 0.05rem;
-}
-.step-text { font-size: 0.82rem; color: #b3c9c2; line-height: 1.5; }
-
-.triage {
-  border-radius: 14px; padding: 0.85rem 0.95rem; margin-bottom: 0.95rem;
-  border: 1px solid; display: flex; gap: 0.7rem; align-items: flex-start;
-  animation: fadeUp .45s cubic-bezier(.22,1,.36,1) both;
-}
-.triage-icon {
-  flex: none; width: 1.45rem; height: 1.45rem; border-radius: 999px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 0.72rem; font-weight: 800; border: 1px solid currentColor;
-  margin-top: 0.02rem;
-}
-.triage-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.12rem; }
-.triage-body { font-size: 0.82rem; line-height: 1.55; opacity: 0.92; }
-.triage-urgent { background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.34); color: #fecdd3; }
-.triage-doctor { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.3); color: #fde68a; }
-.triage-self_care { background: rgba(52, 211, 153, 0.08); border-color: rgba(52, 211, 153, 0.28); color: #a7f3d0; }
-
-.metric-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; }
-.metric-name { font-size: 1.12rem; font-weight: 700; color: var(--ink); line-height: 1.25; letter-spacing: -0.015em; }
-.metric-value { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.04em; color: var(--accent); line-height: 1; }
-.metric-caption { font-size: 0.66rem; color: var(--muted); margin-top: 0.2rem; text-align: right; letter-spacing: 0.04em; }
-.bar-track { height: 8px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; margin-top: 0.6rem; }
-.bar-fill {
-  height: 100%; border-radius: 999px; width: var(--w);
-  background: linear-gradient(90deg, #2dd4bf, #6ee7b7);
-  box-shadow: 0 0 14px rgba(45, 212, 191, 0.35);
-  animation: growBar .9s cubic-bezier(.22,1,.36,1) both;
-}
-
-.sugg-row {
-  padding: 0.62rem 0; border-bottom: 1px solid rgba(167, 243, 208, 0.08);
-  animation: fadeUp .45s cubic-bezier(.22,1,.36,1) both;
-}
-.sugg-row:nth-child(1) { animation-delay: .04s; }
-.sugg-row:nth-child(2) { animation-delay: .09s; }
-.sugg-row:nth-child(3) { animation-delay: .14s; }
-.sugg-row:nth-child(4) { animation-delay: .19s; }
-.sugg-row:nth-child(5) { animation-delay: .24s; }
-.sugg-row:last-child { border-bottom: none; padding-bottom: 0; }
-.sugg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-.sugg-name { font-size: 0.84rem; font-weight: 600; color: #d9eae4; }
-.sugg-pct { font-size: 0.8rem; font-weight: 700; color: var(--accent); }
-.sugg-bar { height: 5px; background: rgba(255,255,255,0.055); border-radius: 999px; overflow: hidden; margin-top: 0.38rem; }
-.sugg-bar > span {
-  display: block; height: 100%; border-radius: 999px; width: var(--w);
-  background: rgba(45, 212, 191, 0.65);
-  animation: growBar 1s .15s cubic-bezier(.22,1,.36,1) both;
-}
-
-.pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
-.pill {
-  display: inline-block; padding: 0.26rem 0.6rem; border-radius: 999px;
-  background: rgba(45, 212, 191, 0.07); border: 1px solid rgba(45, 212, 191, 0.18);
-  color: #c7f5ec; font-size: 0.72rem; font-weight: 500;
-  animation: popIn .35s cubic-bezier(.22,1,.36,1) both;
-}
-
-.followup-list { margin: 0.35rem 0 0; padding-left: 1.05rem; }
-.followup-list li { font-size: 0.82rem; color: #c4d9d2; line-height: 1.58; margin-bottom: 0.32rem; }
-.followup-list li::marker { color: var(--accent); }
-
-.guide-item { padding: 0.55rem 0; border-bottom: 1px solid rgba(167, 243, 208, 0.08); }
-.guide-item:last-child { border-bottom: none; padding-bottom: 0; }
-.guide-name { font-size: 0.82rem; font-weight: 700; color: #eef7f4; margin-bottom: 0.18rem; }
-.guide-text { font-size: 0.78rem; color: #a9c0b9; line-height: 1.55; }
-.guide-text b { color: #cfe3dd; font-weight: 600; }
-
-.fineprint { font-size: 0.7rem; color: #6f8a83; line-height: 1.55; margin-top: 0.25rem; }
-hr { border-color: rgba(167, 243, 208, 0.09) !important; margin: 0.85rem 0 !important; }
 
 /* Responsive */
+@media (max-width: 1024px) {
+  .masthead { grid-template-columns: 1fr; gap: 1.8rem; padding: 2.4rem 0 1.9rem; }
+  .masthead h1 { font-size: clamp(3rem, 9vw, 4.6rem); max-width: 16ch; }
+  .lede { max-width: 44rem; }
+  .specs { max-width: 32rem; }
+}
 @media (max-width: 768px) {
-  .block-container { padding-left: 1rem; padding-right: 1rem; padding-top: 1rem; }
-  .hero { padding-top: 1.8rem; }
-  .hero h1 { font-size: clamp(2.35rem, 10vw, 3.1rem); }
-  .hero-stats { gap: 1.4rem; }
-  .top-meta { justify-content: flex-start; padding-top: 0.35rem; }
-  [data-testid="stVerticalBlockBorderWrapper"] { padding: 1rem 1rem !important; border-radius: 16px !important; }
+  .block-container { padding: 0 1rem 2.5rem !important; }
+  .site-head { flex-direction: column; align-items: flex-start; gap: .65rem; padding: .9rem 0; }
+  .head-note { text-align: left; font-size: .6rem; }
+  .brand-sub { padding-left: .55rem; }
+  .masthead { padding: 1.9rem 0 1.6rem; gap: 1.4rem; }
+  .masthead h1 { font-size: clamp(2.55rem, 11.5vw, 3.5rem); line-height: .95; letter-spacing: -.04em; max-width: 12ch; }
+  .lede { font-size: .97rem; margin-bottom: 1.2rem; }
+  .specs { max-width: none; }
+  .st-key-intake_sheet,
+  .st-key-readout_sheet {
+    padding: 1.1rem 1.05rem 1.1rem !important;
+    box-shadow: 3px 3px 0 rgba(20, 24, 22, .06) !important;
+  }
+  .sheet-title { font-size: 1.35rem; }
+  .sheet-head { flex-wrap: wrap; gap: .65rem; }
+  .match-name { font-size: 1.45rem; }
+  .score-num { font-size: 2rem; }
+  .rank-row { grid-template-columns: minmax(0, 1fr) 64px 40px; gap: .5rem; }
+  .legend li { grid-template-columns: 88px minmax(0, 1fr); }
+  .followups li { font-size: .93rem; }
+  .guide-name { flex-direction: column; gap: .15rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 """,
@@ -678,88 +840,84 @@ def _clear_all():
     st.session_state.last_result = None
     for k in list(st.session_state.keys()):
         if str(k).startswith("sym_"):
-            del st.session_state[k]
+            st.session_state[k] = False
 
 
-# -------------------- Top bar --------------------
-brand_col, meta_col = st.columns([0.68, 0.32], gap="large")
-with brand_col:
-    st.markdown(
-        '<div class="topbar">'
-        '<div class="brand-mark">'
-        '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-        'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'
-        '<path d="M2.5 12h4l2.2-5.5 4.1 11 2.2-5.5h6.5"/></svg>'
-        '</div>'
-        '<div><div class="brand-name">Disease Detector</div>'
-        '<div class="brand-sub">AI symptom triage copilot</div></div>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
-with meta_col:
-    st.markdown(
-        '<div class="top-meta"><span class="status-pill"><span class="status-dot"></span>'
-        'Demo · Not medical advice</span></div>',
-        unsafe_allow_html=True,
-    )
-
-# -------------------- Hero --------------------
+# -------------------- Masthead --------------------
 st.markdown(
-    '<section class="hero">'
-    '<span class="eyebrow"><span class="pulse-dot"></span>Clinical decision support</span>'
-    '<h1>Understand your symptoms.<br/><em>Know your next step.</em></h1>'
-    '<p class="hero-sub">Describe how you feel in plain language and get ranked possibilities, '
-    'red-flag triage, and the follow-up questions that sharpen the picture — all in one pass.</p>'
-    '<div class="hero-stats">'
-    '<div><div class="stat-value">20</div><div class="stat-label">Conditions</div></div>'
-    '<div><div class="stat-value">44</div><div class="stat-label">Symptoms</div></div>'
-    '<div><div class="stat-value">Top 5</div><div class="stat-label">Ranked matches</div></div>'
-    '<div><div class="stat-value">Instant</div><div class="stat-label">Triage read</div></div>'
-    '</div>'
-    '</section>',
+    """
+<header class="site-head">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+        <path d="M9 2.5v13M2.5 9h13"/>
+      </svg>
+    </span>
+    <span class="brand-name">Disease Detector</span>
+    <span class="brand-sub">Triage sheet</span>
+  </div>
+  <div class="head-note">Demo model · Not a diagnosis</div>
+</header>
+<section class="masthead">
+  <div class="masthead-main">
+    <div class="kicker"><span class="kicker-mark" aria-hidden="true"></span>Symptom triage</div>
+    <h1>Say it plainly.<br/><span>Get a clear next step.</span></h1>
+  </div>
+  <div class="masthead-side">
+    <p class="lede">Describe how you feel in everyday words. The model pulls out the symptoms it recognises, ranks 20 conditions, flags urgent patterns, and suggests questions worth asking a clinician.</p>
+    <dl class="specs">
+      <div><dt>Conditions</dt><dd>20</dd></div>
+      <div><dt>Symptoms</dt><dd>44</dd></div>
+      <div><dt>Ranked matches</dt><dd>5</dd></div>
+      <div><dt>Read time</dt><dd>Instant</dd></div>
+    </dl>
+  </div>
+</section>
+""",
     unsafe_allow_html=True,
 )
 
-left, right = st.columns([0.58, 0.42], gap="large")
+left, right = st.columns([0.57, 0.43], gap="large")
 
-# -------------------- Left: symptom composer --------------------
+# -------------------- Left: intake sheet --------------------
 with left:
-    with st.container(border=True):
+    with st.container(border=True, key="intake_sheet"):
         st.markdown(
-            '<div class="card-head"><span class="step-tag">01</span>'
-            '<div><div class="card-title">Describe your symptoms</div>'
-            '<div class="card-sub">Write naturally, or start from an example below.</div></div></div>',
+            '<div class="sheet-head">'
+            '<div><div class="sheet-kicker">Intake</div>'
+            '<h2 class="sheet-title">Describe the symptoms</h2></div>'
+            '<span class="status"><span class="status-mark"></span>Ready</span>'
+            '</div>'
+            '<p class="sheet-help">Use plain words. Include how long it has been going on if you can.</p>',
             unsafe_allow_html=True,
         )
 
-        st.markdown('<div class="try-label">Quick start</div>', unsafe_allow_html=True)
-        examples = [
-            "I have fever, cough, sore throat and fatigue for 2 days.",
-            "Runny nose, sneezing, itchy eyes and congestion.",
-            "Burning chest pain after meals with bloating and nausea.",
-            "I feel anxious, can't sleep, and my muscles are tense.",
-        ]
-        ex_cols = st.columns(2)
-        for i, ex in enumerate(examples):
-            ex_cols[i % 2].button(
-                ex,
-                key=f"ex_{i}",
-                use_container_width=True,
-                on_click=_set_symptom_text,
-                args=(ex,),
-            )
-
-        st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
         st.text_area(
-            "Describe your symptoms",
+            "In your own words",
             key="symptom_text",
-            height=155,
-            placeholder="e.g. I've had a fever, dry cough, and fatigue for two days...",
-            label_visibility="collapsed",
+            height=168,
+            placeholder="For example: I have had a fever, dry cough, and fatigue for two days.",
         )
 
+        st.markdown('<div class="micro-label">Or start from a common pattern</div>', unsafe_allow_html=True)
+        examples = [
+            ("Fever, cough, sore throat", "I have fever, cough, sore throat and fatigue for 2 days."),
+            ("Runny nose, sneezing, itchy eyes", "Runny nose, sneezing, itchy eyes and congestion."),
+            ("Chest burning after meals", "Burning chest pain after meals with bloating and nausea."),
+            ("Anxious, poor sleep, tense muscles", "I feel anxious, can't sleep, and my muscles are tense."),
+        ]
+        with st.container(key="quick_rows"):
+            for i, (row_label, example_text) in enumerate(examples):
+                st.button(
+                    row_label,
+                    key=f"ex_{i}",
+                    use_container_width=True,
+                    on_click=_set_symptom_text,
+                    args=(example_text,),
+                )
+
         selected_manual = []
-        with st.expander("Pick symptoms manually (optional)", expanded=False):
+        with st.expander("Or select symptoms manually", expanded=False):
             groups = {
                 "General": ["fever", "chills", "fatigue", "night_sweats", "weight_loss", "weight_gain"],
                 "Respiratory": ["cough", "sore_throat", "runny_nose", "congestion", "sneezing", "shortness_of_breath", "wheezing", "loss_of_smell", "loss_of_taste"],
@@ -775,10 +933,10 @@ with left:
                     if s in SYMPTOMS and cols[i % 3].checkbox(pretty(s), key=f"sym_{s}"):
                         selected_manual.append(s)
 
-        st.markdown("<div style='height:0.35rem'></div>", unsafe_allow_html=True)
-        c1, c2, _ = st.columns([0.42, 0.22, 0.36])
-        submitted = c1.button("Analyze symptoms →", type="primary", use_container_width=True)
-        c2.button("Clear", use_container_width=True, on_click=_clear_all)
+        st.markdown("<div style='height:0.9rem'></div>", unsafe_allow_html=True)
+        c1, c2 = st.columns([0.62, 0.38], gap="small")
+        submitted = c1.button("Run triage →", type="primary", use_container_width=True)
+        c2.button("Clear sheet", use_container_width=True, on_click=_clear_all)
 
         if submitted:
             raw_text = (st.session_state.get("symptom_text") or "").strip()
@@ -787,7 +945,7 @@ with left:
                 if s in SYMPTOMS:
                     found.add(s)
 
-            user_display = raw_text or "(selected symptoms only)"
+            user_display = raw_text or ("(selected symptoms only)" if selected_manual else "(no symptoms entered)")
             if found:
                 user_display += "\n\n**Selected/detected symptoms:** " + ", ".join(pretty(s) for s in sorted(found))
             st.session_state.messages.append({"role": "user", "content": user_display})
@@ -838,14 +996,14 @@ with left:
                 lines = [summary, "", f"**Triage:** {label}", triage_msg, "", "**Top possible conditions:**"]
                 for i, p in enumerate(predictions[:3], start=1):
                     match_txt = ", ".join(pretty(m) for m in p["matched"]) if p["matched"] else "limited direct overlap"
-                    lines.append(f"{i}. **{p['disease']}** ({p['pct']}%) — matched: {match_txt}")
+                    lines.append(f"{i}. **{p['disease']}** ({p['pct']}%) · matched: {match_txt}")
                     lines.append(f"   - {p['advice']} {p['care']}")
                 lines.append("")
                 lines.append("**Follow-up questions:**")
                 for q in fu:
                     lines.append(f"- {q}")
                 lines.append("")
-                lines.append("_Demo only — not medical advice or diagnosis. If symptoms are severe or you feel unsafe, seek urgent medical care._")
+                lines.append("_Demo only. Not medical advice or diagnosis. If symptoms are severe or you feel unsafe, seek urgent medical care._")
 
                 st.session_state.messages.append({"role": "assistant", "content": "\n".join(lines)})
                 st.session_state.last_result = {
@@ -859,124 +1017,127 @@ with left:
                 st.rerun()
 
     if st.session_state.messages:
-        st.markdown("<div style='height:0.9rem'></div>", unsafe_allow_html=True)
-        with st.expander(f"Conversation · {len(st.session_state.messages)} messages", expanded=True):
-            for msg in st.session_state.messages:
-                avatar = "🩺" if msg["role"] == "assistant" else "🙂"
-                with st.chat_message(msg["role"], avatar=avatar):
+        st.markdown("<div style='height:1rem'></div>", unsafe_allow_html=True)
+        with st.expander(f"Intake transcript · {len(st.session_state.messages)} entries", expanded=True):
+            for i, msg in enumerate(st.session_state.messages):
+                role_label = "You" if msg["role"] == "user" else "Readout"
+                st.markdown(f'<div class="msg-head">{role_label}</div>', unsafe_allow_html=True)
+                with st.container(key=f"msg_{i}_{msg['role']}"):
                     st.markdown(msg["content"])
 
-# -------------------- Right: assessment --------------------
+# -------------------- Right: readout sheet --------------------
 with right:
-    with st.container(border=True):
+    with st.container(border=True, key="readout_sheet"):
         res = st.session_state.last_result
         status_html = (
-            '<span class="card-status live"><span class="dot"></span>Ready</span>'
+            '<span class="status live"><span class="status-mark"></span>Read complete</span>'
             if res else
-            '<span class="card-status"><span class="dot"></span>Awaiting input</span>'
+            '<span class="status"><span class="status-mark"></span>Awaiting intake</span>'
         )
         st.markdown(
-            '<div class="card-head"><span class="step-tag">02</span>'
-            '<div><div class="card-title">Assessment</div>'
-            '<div class="card-sub">Triage, ranked matches, and next steps.</div></div>'
+            '<div class="sheet-head">'
+            '<div><div class="sheet-kicker">Readout</div>'
+            '<h2 class="sheet-title">Triage sheet</h2></div>'
             + status_html + '</div>',
             unsafe_allow_html=True,
         )
 
         if not res:
             st.markdown(
-                '<div class="scan-orb">'
-                '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-                'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
-                '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>'
-                '</div>'
-                '<div class="empty-lead">Your assessment will appear here once you submit symptoms. '
-                'Here is what you get:</div>'
-                '<div class="empty-steps">'
-                '<div class="empty-step"><span class="step-num">1</span><span class="step-text">Symptom extraction from plain language</span></div>'
-                '<div class="empty-step"><span class="step-num">2</span><span class="step-text">Ranked condition suggestions with confidence</span></div>'
-                '<div class="empty-step"><span class="step-num">3</span><span class="step-text">Red-flag triage and next-step guidance</span></div>'
-                '<div class="empty-step"><span class="step-num">4</span><span class="step-text">Follow-up questions to refine the result</span></div>'
-                '</div>',
+                '<div class="empty-symbol" aria-hidden="true">+</div>'
+                '<div class="empty-title">Nothing to read yet.</div>'
+                '<p class="empty-lede">Run the intake and this sheet fills in with four things:</p>'
+                '<ul class="legend">'
+                '<li><span class="legend-key">Extraction</span><span class="legend-val">Symptoms pulled from plain language</span></li>'
+                '<li><span class="legend-key">Ranking</span><span class="legend-val">Five conditions ordered by model confidence</span></li>'
+                '<li><span class="legend-key">Triage</span><span class="legend-val">Urgent flags and the safest next step</span></li>'
+                '<li><span class="legend-key">Follow-up</span><span class="legend-val">Questions to take to a clinician</span></li>'
+                '</ul>',
                 unsafe_allow_html=True,
             )
         else:
-            icon = {"urgent": "!", "doctor": "i", "self_care": "✓"}.get(res["level"], "i")
             st.markdown(
                 f'<div class="triage triage-{res["level"]}">'
-                f'<div class="triage-icon">{icon}</div>'
-                f'<div><div class="triage-title">{res["label"]}</div>'
-                f'<div class="triage-body">{res["triage_msg"]}</div></div>'
+                f'<div class="triage-meta"><span>Triage</span><span>{res["label"]}</span></div>'
+                f'<p class="triage-msg">{res["triage_msg"]}</p>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
 
             top = res["predictions"][0]
+            rank_html = ""
+            for p in res["predictions"][1:]:
+                rank_html += (
+                    '<div class="rank-row">'
+                    f'<span class="rank-name">{p["disease"]}</span>'
+                    f'<span class="rank-track"><span class="rank-fill" style="--w:{max(3, p["pct"])}%"></span></span>'
+                    f'<span class="rank-pct">{p["pct"]}%</span>'
+                    '</div>'
+                )
+            tags_html = "".join(f'<span class="tag">{pretty(s)}</span>' for s in res["found"])
+            if not tags_html:
+                tags_html = '<span class="legend-val">None recorded</span>'
+            follow_html = "".join(f'<li>{q}</li>' for q in res["follow_ups"])
+
             st.markdown(
-                '<div class="section-label">Top match</div>'
-                f'<div class="metric-top">'
-                f'<div><div class="metric-name">{top["disease"]}</div></div>'
-                f'<div><div class="metric-value">{top["pct"]}%</div>'
-                f'<div class="metric-caption">model confidence</div></div>'
-                f'</div>'
-                f'<div class="bar-track"><div class="bar-fill" style="--w:{max(3, top["pct"])}%"></div></div>',
+                '<div class="read-body">'
+                '<div class="read-section">'
+                '<div class="section-label">Closest match</div>'
+                '<div class="match-top">'
+                f'<div class="match-name">{top["disease"]}</div>'
+                f'<div class="match-score"><span class="score-num">{top["pct"]}</span><span class="score-unit">%</span></div>'
+                '</div>'
+                f'<div class="ruler"><div class="ruler-fill" style="--w:{max(3, top["pct"])}%"></div></div>'
+                '<div class="ruler-scale"><span>0</span><span>Model confidence</span><span>100</span></div>'
+                '<p class="match-note">This is a suggestion from a demo model, not a diagnosis.</p>'
+                '</div>'
+                '<div class="read-section">'
+                '<div class="section-label">Other possibilities</div>'
+                f'<div class="rank-list">{rank_html}</div>'
+                '</div>'
+                '<div class="read-section">'
+                f'<div class="section-label">Detected symptoms · {len(res["found"])}</div>'
+                f'<div class="tags">{tags_html}</div>'
+                '</div>'
+                '<div class="read-section">'
+                '<div class="section-label">Follow-up questions</div>'
+                f'<ol class="followups">{follow_html}</ol>'
+                '</div>'
+                '</div>',
                 unsafe_allow_html=True,
             )
-
-            st.markdown("<hr/>", unsafe_allow_html=True)
-            st.markdown('<div class="section-label">Other possible conditions</div>', unsafe_allow_html=True)
-            sugg_html = ""
-            for p in res["predictions"]:
-                sugg_html += (
-                    f'<div class="sugg-row">'
-                    f'<div class="sugg-head"><span class="sugg-name">{p["disease"]}</span>'
-                    f'<span class="sugg-pct">{p["pct"]}%</span></div>'
-                    f'<div class="sugg-bar"><span style="--w:{max(3, p["pct"])}%"></span></div>'
-                    f'</div>'
-                )
-            st.markdown(sugg_html, unsafe_allow_html=True)
-
-            st.markdown("<hr/>", unsafe_allow_html=True)
-            st.markdown('<div class="section-label">Detected symptoms</div>', unsafe_allow_html=True)
-            pills = ""
-            for i, s in enumerate(res["found"]):
-                pills += f'<span class="pill" style="animation-delay:{min(i * 0.04, 0.4):.2f}s">{pretty(s)}</span>'
-            if not pills:
-                pills = '<span class="step-text">None</span>'
-            st.markdown(f'<div class="pills">{pills}</div>', unsafe_allow_html=True)
-
-            st.markdown("<hr/>", unsafe_allow_html=True)
-            st.markdown('<div class="section-label">Follow-up questions</div>', unsafe_allow_html=True)
-            fu_html = "".join(f"<li>{q}</li>" for q in res["follow_ups"])
-            st.markdown(f'<ul class="followup-list">{fu_html}</ul>', unsafe_allow_html=True)
 
             with st.expander("Condition guidance", expanded=False):
                 guide_html = ""
                 for p in res["predictions"][:3]:
-                    match_txt = ", ".join(pretty(m) for m in p["matched"]) if p["matched"] else "limited direct overlap"
+                    match_txt = ", ".join(pretty(m) for m in p["matched"]) if p["matched"] else "Limited direct overlap"
                     guide_html += (
-                        f'<div class="guide-item">'
-                        f'<div class="guide-name">{p["disease"]} · {p["pct"]}%</div>'
-                        f'<div class="guide-text"><b>Matched:</b> {match_txt}<br/>'
-                        f'<b>What helps:</b> {p["advice"]}<br/>'
-                        f'<b>When to seek care:</b> {p["care"]}</div>'
-                        f'</div>'
+                        '<div class="guide-item">'
+                        f'<div class="guide-name"><span>{p["disease"]}</span><span class="guide-pct">{p["pct"]}%</span></div>'
+                        '<div class="guide-text">'
+                        f'<p><span class="k">Matched</span>{match_txt}</p>'
+                        f'<p><span class="k">What helps</span>{p["advice"]}</p>'
+                        f'<p><span class="k">When to seek care</span>{p["care"]}</p>'
+                        '</div>'
+                        '</div>'
                     )
                 st.markdown(guide_html, unsafe_allow_html=True)
 
             with st.expander("Matched symptoms by condition", expanded=False):
                 rows = ""
                 for p in res["predictions"][:5]:
-                    inner = "".join(f'<span class="pill">{pretty(m)}</span>' for m in p["matched"]) or '<span class="step-text">Limited direct overlap</span>'
+                    inner = "".join(f'<span class="tag small">{pretty(m)}</span>' for m in p["matched"]) or '<span class="legend-val">Limited direct overlap</span>'
                     rows += (
-                        f'<div class="guide-item"><div class="guide-name">{p["disease"]}</div>'
-                        f'<div class="pills">{inner}</div></div>'
+                        '<div class="guide-item">'
+                        f'<div class="guide-name"><span>{p["disease"]}</span><span class="guide-pct">{p["pct"]}%</span></div>'
+                        f'<div class="tags">{inner}</div>'
+                        '</div>'
                     )
                 st.markdown(rows, unsafe_allow_html=True)
 
-        st.markdown("<hr/>", unsafe_allow_html=True)
         st.markdown(
-            '<div class="fineprint">Uses a synthetic-data demo model (RandomForest). It can be wrong. '
-            'Always consult a qualified healthcare professional for diagnosis or treatment.</div>',
+            '<div class="fineprint"><b>Note</b>'
+            '<span>Uses a synthetic-data demo model (Random Forest). It can be wrong. '
+            'Always consult a qualified healthcare professional for diagnosis or treatment.</span></div>',
             unsafe_allow_html=True,
         )
