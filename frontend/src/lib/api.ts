@@ -32,7 +32,9 @@ export type SymptomsResponse = {
   groups: Record<string, string[]>;
 };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
+// Default to same-origin (works when FastAPI serves the built frontend).
+// For local Next.js dev, set NEXT_PUBLIC_API_BASE=http://localhost:8000
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "";
 
 export async function fetchSymptoms(): Promise<SymptomsResponse> {
   const res = await fetch(`${API_BASE}/api/symptoms`, { cache: "no-store" });

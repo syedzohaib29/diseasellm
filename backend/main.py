@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .model_service import service
 from .response_engine import build_assistant_response
@@ -123,3 +126,10 @@ def predict(req: PredictRequest):
         get_profile=service.get_disease_profile,
     )
     return PredictResponse(ok=True, assistant=assistant)
+
+
+# Serve the built Next.js frontend (all-in-one deployment).
+# Build frontend first: `cd frontend && npm install && npm run build`
+FRONTEND_OUT = Path(__file__).resolve().parents[1] / "frontend" / "out"
+if FRONTEND_OUT.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_OUT), html=True), name="frontend")
