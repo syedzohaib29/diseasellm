@@ -3,3 +3,6 @@ scikit-learn
 pandas
 numpy
 pytest
+fastapi
+uvicorn[standard]
+pydantic

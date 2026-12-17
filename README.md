@@ -1,102 +1,95 @@
 # Disease Detector
 
-An AI-powered disease prediction system that uses natural language processing to understand symptoms and predict possible conditions. The system is trained on a comprehensive medical dataset and achieves 93.5% accuracy in disease classification.
+An AI-assisted symptom checker demo that suggests possible conditions from user-reported symptoms. It includes a **Next.js frontend**, a **FastAPI backend**, an improved synthetic training dataset, and a stronger assistant-style response engine (triage, matched symptoms, follow-up questions).
 
-## Features
+> **Medical disclaimer:** This project is for educational/demo purposes only. It is not medical advice, diagnosis, or treatment.
 
-- 20 professionally relevant diseases including:
-  - Respiratory: COVID-19, Pneumonia, Tuberculosis, Bronchial Asthma
-  - Cardiovascular: Hypertension
-  - Neurological: Multiple Sclerosis, Migraine
-  - Digestive: GERD, Celiac Disease, IBS, Peptic Ulcer
-  - Endocrine: Type 2 Diabetes, Hypothyroidism
-  - Mental Health: Major Depression, Generalized Anxiety
-  - Autoimmune: Rheumatoid Arthritis
-  - Others: Common Cold, Influenza, Chronic Sinusitis, Seasonal Allergies
+## What's new (v2)
 
-- 44 comprehensive symptoms with medical terminology support
-- Natural language symptom description
-- Professional dataset based on Disease-Symptom Knowledge Database
-- Interactive web interface built with Streamlit
-- Probability-based predictions with top 5 suggestions
-- Medical disclaimer and professional advice recommendation
+- **Next.js frontend** (`frontend/`) — modern chat-like symptom checker UI with symptom chips, confidence bars, triage banner, and follow-up questions.
+- **FastAPI backend** (`backend/`) — clean API for symptom prediction (`/api/predict`, `/api/symptoms`, `/health`).
+- **Improved synthetic data** — larger (200 samples/disease), reproducible generator with symptom-cluster co-occurrence and lower noise (`diseases_symptoms_mapping.py`).
+- **Improved assistant responses** — structured triage (self-care / clinician / urgent), condition-specific guidance, matched-symptom explanation, and follow-up questions.
+- **Self-healing model load** — if a pickled model is incompatible with the installed scikit-learn version, the backend/app retrains from the bundled CSV automatically.
 
-## Quick Start
+## Project structure
 
-1. Install dependencies:
+```text
+.
+├── backend/                      # FastAPI backend
+│   ├── main.py                   # API routes (/api/predict, /api/symptoms, /health)
+│   ├── model_service.py          # Model loading, NLP symptom extraction, inference
+│   ├── response_engine.py        # Triage + assistant response generation
+│   └── schemas.py                # Pydantic request/response models
+├── frontend/                     # Next.js (App Router) frontend
+│   └── src/
+│       ├── app/page.tsx          # Symptom checker UI
+│       └── lib/api.ts            # Backend API client
+├── diseases_symptoms_mapping.py  # Improved synthetic dataset generator
+├── train_model.py                # Model training pipeline
+├── symptoms_diseases.csv         # Generated training dataset
+├── model_bundle.pkl              # Trained model bundle (auto-rebuilt if incompatible)
+├── app.py                        # Legacy Streamlit demo (still works)
+└── requirements.txt
+```
+
+## Quick start
+
+### 1) Backend (FastAPI)
+
 ```bash
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+
+# run from repo root
+uvicorn backend.main:app --reload --port 8000
 ```
 
-2. Generate the dataset and train the model:
+API will be available at `http://localhost:8000` (`/health`, `/api/symptoms`, `/api/predict`).
+
+### 2) Frontend (Next.js)
+
 ```bash
-python diseases_symptoms_mapping.py  # Creates comprehensive dataset
-python train_model.py               # Trains model and saves bundle
+cd frontend
+npm install
+cp .env.example .env.local   # optional; defaults to http://localhost:8000
+npm run dev
 ```
 
-3. Run the web interface:
+Open `http://localhost:3000`.
+
+## API example
+
+```bash
+curl -X POST http://localhost:8000/api/predict \
+  -H "Content-Type: application/json" \
+  -d '{"text":"fever, cough, sore throat and fatigue for 2 days","selected_symptoms":[],"top_k":5}'
+```
+
+## Regenerate the dataset / retrain
+
+```bash
+python diseases_symptoms_mapping.py   # regenerates symptoms_diseases.csv
+python train_model.py                 # retrains and saves model_bundle.pkl
+```
+
+## Legacy Streamlit app
+
+The original Streamlit demo is still available:
+
 ```bash
 streamlit run app.py
 ```
 
-## Usage
+## Model
 
-The app provides two ways to input symptoms:
-1. Natural language description (e.g., "I have fever, headache, and I'm very tired")
-2. Checkbox selection for precise symptom selection
+- **Model:** RandomForestClassifier (scikit-learn) inside a Pipeline
+- **Features:** binary symptom vector (44 symptoms)
+- **Labels:** 20 conditions
+- **Dataset:** synthetic, generated from curated disease→symptom profiles (with realistic co-occurrence/noise)
 
-## Model Performance
+## Notes
 
-- Accuracy: 93.5%
-- Balanced precision and recall across all conditions
-- Comprehensive validation using stratified cross-validation
-- Regular updates based on medical knowledge
-
-## Technical Details
-
-- **Data Processing**: Custom transformers for feature ordering and label encoding
-- **Model**: RandomForest classifier with optimized hyperparameters
-- **Pipeline**: Sklearn Pipeline with integrated label encoding
-- **Testing**: Comprehensive test suite with integration tests
-- **Deployment**: Streamlit Cloud deployment with automatic updates
-
-## Project Structure
-
-- `app.py` - Streamlit web interface
-- `diseases_symptoms_mapping.py` - Professional dataset generation
-- `train_model.py` - Model training and validation
-- `predict.py` - Command-line prediction interface
-- `tests/` - Test suite with integration tests
-- `model_bundle.pkl` - Single canonical model artifact
-
-## Development
-
-Run tests:
-```bash
-pytest -q
-```
-
-Command-line prediction:
-```bash
-python predict.py --bundle model_bundle.pkl --symptoms fever,fatigue,cough
-```
-
-## Deployment
-
-The app is deployed on Streamlit Community Cloud and automatically updates when changes are pushed to the master branch.
-
-Visit: [Disease Detector App](https://share.streamlit.io/syedzohaib29/Disease_detector)
-
-## Medical Disclaimer
-
-This application is for educational and demonstration purposes only. It is not a substitute for professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition.
-
-## License
-
-MIT License - Feel free to use and modify for your own projects.
-
-## Credits
-
-- Disease-Symptom Knowledge Database (Columbia University)
-- Medical symptomatology research
-- Clinical practice guidelines
+- The app detects red-flag symptoms (e.g. chest pain, shortness of breath, confusion) and surfaces urgent-care guidance.
+- Predictions are probabilistic suggestions based on symptom overlap — not a clinical diagnosis.
