@@ -172,6 +172,8 @@ def train(
             "Failed to save model bundle %s: %s", bundle_file, exc
         )
 
+    return pipeline
+
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Train symptom->disease model")

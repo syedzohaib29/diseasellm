@@ -54,13 +54,40 @@ class LabelEncodedClassifier(BaseEstimator, ClassifierMixin):
         return self.base_clf.predict_proba(X)
 
 
+def _train_fallback_bundle(bundle_file: str = BUNDLE_FILE):
+    """Rebuild the model bundle from the local CSV when a saved pickle cannot be
+    loaded (e.g. scikit-learn version mismatch across environments).
+    """
+    from train_model import train
+
+    pipeline = train(
+        csv_path="symptoms_diseases.csv",
+        bundle_file=bundle_file,
+    )
+    return pipeline
+
+
 @st.cache_data
 def load_pipeline():
     """Load the canonical pipeline bundle. Backwards-compatible with older
     bundle objects that wrapped the pipeline as `.pipeline`.
+
+    If the saved bundle is incompatible with the installed scikit-learn version,
+    rebuild it from the bundled dataset so the app can still start.
     """
-    with open(BUNDLE_FILE, "rb") as f:
-        obj = pickle.load(f)
+    obj = None
+    try:
+        with open(BUNDLE_FILE, "rb") as f:
+            obj = pickle.load(f)
+    except Exception:
+        # Common on deployments when the pickle was created with a different
+        # scikit-learn version than the runtime (e.g. sklearn tree pickle
+        # incompatibility). Re-train from the repo dataset as a safe fallback.
+        obj = _train_fallback_bundle(BUNDLE_FILE)
+        if obj is None:
+            # Fallback for older train() implementations that don't return.
+            with open(BUNDLE_FILE, "rb") as f:
+                obj = pickle.load(f)
 
     if hasattr(obj, "pipeline"):
         pipeline = obj.pipeline
